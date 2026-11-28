@@ -80,7 +80,8 @@ namespace VoxKey
                 if (down || up)
                 {
                     KBDLLHOOKSTRUCT data = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT));
-                    if (Watched.TryGetValue((ushort)data.vkCode, out string name))
+                    string name;
+                    if (Watched.TryGetValue((ushort)data.vkCode, out name))
                     {
                         Console.WriteLine((down ? "down " : "up ") + name);
                         Console.Out.Flush();
