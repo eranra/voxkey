@@ -95,17 +95,47 @@ describe('ShortcutManager', () => {
     assert.deepStrictEqual(events, ['down', 'up']);
   });
 
-  it('right Option is a helper shortcut; a hold works through it', () => {
-    const { mgr, gs, helpers } = makeManager();
+  it('right Option is a helper shortcut; a hold works through it; the key is dedicated on macOS', () => {
+    const spawns = [];
+    const mgr = new ShortcutManager({
+      globalShortcut: fakeGlobalShortcut(),
+      spawn: (cmd, args) => {
+        const child = fakeHelper();
+        spawns.push({ args, child });
+        return child;
+      },
+      platform: 'darwin',
+      fileExists: () => true
+    });
     const events = [];
     mgr.onActivate = () => events.push('down');
     mgr.onRelease = () => events.push('up');
     mgr.configure('rightOption', 'hold');
-    assert.strictEqual(gs.registered.size, 0, 'a bare modifier can never be a global shortcut');
-    helpers[0].stdout.emit('down rightoption');
-    helpers[0].stdout.emit('up rightoption');
-    helpers[0].stdout.emit('down f6'); // some other key: ignored
+    assert.strictEqual(spawns.length, 1);
+    // The helper replaces the modifier's events with flag-stripped copies (swallowing them
+    // outright would corrupt the system state and stick the key for every other app).
+    assert.deepStrictEqual(spawns[0].args, ['--suppress', 'rightoption'], 'the key is dedicated to VoxKey');
+    spawns[0].child.stdout.emit('down rightoption');
+    spawns[0].child.stdout.emit('up rightoption');
+    spawns[0].child.stdout.emit('down f6'); // some other key: ignored
     assert.deepStrictEqual(events, ['down', 'up']);
+  });
+
+  it('a function-key shortcut is swallowed on macOS, so it does not reach other apps', () => {
+    const spawns = [];
+    const mgr = new ShortcutManager({
+      globalShortcut: fakeGlobalShortcut(),
+      spawn: (cmd, args) => {
+        const child = fakeHelper();
+        spawns.push({ args, child });
+        return child;
+      },
+      platform: 'darwin',
+      fileExists: () => true
+    });
+    mgr.onActivate = () => {};
+    mgr.configure('f8', 'hold');
+    assert.deepStrictEqual(spawns[0].args, ['--suppress', 'f8']);
   });
 
   it('in toggle mode a held polled key activates once, not on every poll', () => {
@@ -212,9 +242,13 @@ describe('keystate helper source (wiring)', () => {
     }
   });
 
-  it('the helper output protocol is down/up lines', () => {
+  it('the helper output protocol is down/up lines, and the shortcut key is dedicated to VoxKey', () => {
     const source = fs.readFileSync(path.join(__dirname, '..', '..', 'scripts', 'keystate.swift'), 'utf8');
-    assert.match(source, /down \\\(name\)/);
-    assert.match(source, /up \\\(name\)/);
+    assert.match(source, /"down "/);
+    assert.match(source, /"up "/);
+    // The configured key is swallowed so no other application reacts to it (a translation
+    // tool with the same hotkey fired while the key was held; found 2026-11-29).
+    assert.match(source, /--suppress/);
+    assert.match(source, /return nil/);
   });
 });

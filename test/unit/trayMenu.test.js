@@ -5,12 +5,11 @@ const { buildTrayMenuModel, toMenuTemplate, trayIconFile } = require('../../src/
 
 describe('tray menu', () => {
   it('has keyboard, voice, About and update items', () => {
-    const model = buildTrayMenuModel({ version: '1.2.3' });
+    const model = buildTrayMenuModel({ version: '1.2.3', platform: 'win32' });
     assert.deepStrictEqual(model[0], { label: 'VoxKey v1.2.3', enabled: false });
     const commands = model.filter((i) => i.command).map((i) => i.command);
     assert.deepStrictEqual(commands, [
       'toggleKeyboard',
-      'toggleVoice',
       'about',
       'checkUpdates',
       'toggleAutoUpdate',
@@ -85,9 +84,18 @@ describe('tray menu', () => {
     assert.strictEqual(find(buildTrayMenuModel({ platform: 'win32' })).checked, false);
   });
 
-  it('the toggle item names the configured shortcut', () => {
-    const model = buildTrayMenuModel({ voiceShortcut: 'rightOption', platform: 'darwin' });
-    assert.match(model.find((i) => i.command === 'toggleVoice').label, /Right Option/);
+  it('no fixed toggle item: the shortcut submenu and the mode submenu cover it', () => {
+    const model = buildTrayMenuModel({ platform: 'darwin' });
+    assert.ok(!model.some((i) => i.command === 'toggleVoice'));
+  });
+
+  it('offers the dock icon checkbox on macOS only, following the setting', () => {
+    const find = (m) => m.find((i) => i.command === 'toggleShowDockIcon');
+    assert.strictEqual(find(buildTrayMenuModel({ platform: 'win32' })), undefined, 'not on Windows');
+    const off = find(buildTrayMenuModel({ showDockIcon: false, platform: 'darwin' }));
+    assert.strictEqual(off.checked, false);
+    assert.strictEqual(off.type, 'checkbox');
+    assert.strictEqual(find(buildTrayMenuModel({ showDockIcon: true, platform: 'darwin' })).checked, true);
   });
 
   it('becomes an Electron template whose clicks run the command', () => {

@@ -350,6 +350,9 @@ if (closeBtn) {
   };
 }
 
+// The idle placeholder names the configured shortcut, not a fixed key.
+let idlePlaceholderText = 'Tap mic or press the voice shortcut to dictate...';
+
 // Listen for speech status and text from main process
 api.onVoiceState((state) => {
   isRecording = (state === 'listening');
@@ -364,7 +367,7 @@ api.onVoiceState((state) => {
   } else {
     transcriptInterim.innerText = '';
     transcriptPlaceholder.style.display = 'inline';
-    transcriptPlaceholder.innerText = 'Tap mic or press F8 to dictate...';
+    transcriptPlaceholder.innerText = idlePlaceholderText;
   }
 });
 
@@ -404,6 +407,10 @@ api.onVoiceError((message) => {
 api.getInfo().then((info) => {
   const appLogo = document.getElementById('app-logo');
   if (appLogo) appLogo.title = `VoxKey v${info.version}`;
+  if (info.shortcutLabel) {
+    idlePlaceholderText = `Tap mic or press ${info.shortcutLabel} to dictate...`;
+    if (!isRecording) transcriptPlaceholder.innerText = idlePlaceholderText;
+  }
   if (info.language && langSelect && langSelect.options && [...langSelect.options].some((o) => o.value === info.language)) {
     langSelect.value = info.language;
   }

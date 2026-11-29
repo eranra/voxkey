@@ -28,6 +28,14 @@ describe('settings', () => {
     }
   });
 
+  it('keeps the dock icon flag, defaulting to off', () => {
+    assert.strictEqual(normalizeSettings({ showDockIcon: true }).showDockIcon, true);
+    assert.strictEqual(normalizeSettings({ showDockIcon: false }).showDockIcon, false);
+    for (const bad of ['yes', 1, null, {}]) {
+      assert.strictEqual(normalizeSettings({ showDockIcon: bad }).showDockIcon, false, String(bad));
+    }
+  });
+
   it('keeps the start-with-system flag, defaulting to off', () => {
     assert.strictEqual(normalizeSettings({ startWithSystem: true }).startWithSystem, true);
     assert.strictEqual(normalizeSettings({ startWithSystem: false }).startWithSystem, false);
