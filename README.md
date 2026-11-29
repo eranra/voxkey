@@ -124,7 +124,10 @@ If keys do nothing on macOS, one of the first two permissions is missing.
 - **F8 does not work:** another app has registered F8 as a global shortcut. Use **Ctrl/Cmd + Shift + Space**, or pick another shortcut in the tray menu.
 - **Hold-to-talk:** choose *Voice Typing Mode → Hold shortcut* in the tray menu, and a holdable
   shortcut (Right Option / Right Command on macOS, Right Alt / Right Ctrl on Windows). Listening
-  follows the key: press and hold to dictate, release to stop.
+  follows the key: press and hold to dictate, release to stop. On macOS, right-modifier
+  shortcuts need VoxKey in *Privacy & Security > Input Monitoring* (it appears there after the
+  shortcut is selected); while configured, the key is dedicated to VoxKey and other applications
+  no longer react to it.
 - **Start with the system:** *Start VoxKey When I Sign In* in the tray menu (macOS and Windows).
   VoxKey always starts idle — dictation never begins on its own.
 

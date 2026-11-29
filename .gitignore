@@ -25,3 +25,4 @@ desktop.ini
 # AI agent session files (Claude Code / OpenCode)
 .claude/worktrees/
 .claude/settings.local.json
+bin/keystate-macos

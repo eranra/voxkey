@@ -24,7 +24,7 @@ const { createDialogs } = require('./src/dialogs');
 const { isAllowedLink, updateMenuLabel } = require('./src/update');
 const { requestMicrophoneAccess } = require('./src/micPermission');
 const { askWithFocusedWindow, canDictate, canType, microphoneState, openPermissionSettings } = require('./src/permissions');
-const { ShortcutManager } = require('./src/shortcutManager');
+const { ShortcutManager, SHORTCUTS } = require('./src/shortcutManager');
 const { applyAutoStart } = require('./src/autoStart');
 
 const instanceMgr = new InstanceManager();
@@ -62,6 +62,9 @@ function runPrimaryApp() {
   const trayMgr = new TrayManager();
   const aboutWindow = new AboutWindow(BrowserWindow);
   const shortcutMgr = new ShortcutManager({ globalShortcut });
+
+  // The dock icon is off by default: VoxKey lives in the menu bar and the floating keyboard.
+  if (process.platform === 'darwin' && !store.get().showDockIcon) app.dock.hide();
 
   /** Asks for microphone access while the keyboard window can take focus, so macOS can show
    *  the system prompt (the window is normally not focusable, and a prompt with no active
@@ -114,7 +117,8 @@ function runPrimaryApp() {
       checkForUpdates: store.get().checkForUpdates,
       voiceMode: store.get().voiceMode,
       voiceShortcut: store.get().voiceShortcut,
-      startWithSystem: store.get().startWithSystem
+      startWithSystem: store.get().startWithSystem,
+      showDockIcon: store.get().showDockIcon
     });
   }
 
@@ -288,6 +292,17 @@ function runPrimaryApp() {
         store.update({ checkForUpdates: !store.get().checkForUpdates });
         refreshTray();
         break;
+      case 'toggleShowDockIcon': {
+        const show = !store.get().showDockIcon;
+        store.update({ showDockIcon: show });
+        if (process.platform === 'darwin') {
+          if (show) app.dock.show();
+          else app.dock.hide();
+        }
+        console.log(`[VoxKey Engine] Dock icon: ${show ? 'shown' : 'hidden'}`);
+        refreshTray();
+        break;
+      }
       case 'toggleStartWithSystem': {
         const enabled = !store.get().startWithSystem;
         store.update({ startWithSystem: enabled });
@@ -406,7 +421,12 @@ function runPrimaryApp() {
   ipcMain.on('open-link', (event, url) => {
     if (isAllowedLink(url)) void shell.openExternal(url);
   });
-  ipcMain.handle('get-info', () => ({ version: APP_VERSION, language: store.get().language, voiceMode: store.get().voiceMode }));
+  ipcMain.handle('get-info', () => ({
+    version: APP_VERSION,
+    language: store.get().language,
+    voiceMode: store.get().voiceMode,
+    shortcutLabel: (SHORTCUTS[store.get().voiceShortcut] || SHORTCUTS.f8).label
+  }));
   ipcMain.handle('get-about', () => currentAboutInfo());
 
   app.on('will-quit', () => {

@@ -3,6 +3,33 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **The right Option / right Command shortcuts actually work now (macOS).** The session key
+  state cannot distinguish right-side modifiers — a right Option press registers as the LEFT
+  key code (verified on real hardware) — so the previous helper never saw them. A listen
+  event tap now reads the exact key codes. It needs the **Input Monitoring** permission for
+  VoxKey (System Settings > Privacy & Security > Input Monitoring); VoxKey appears there
+  after the shortcut is first selected.
+- While a shortcut key is configured, it is dedicated to VoxKey: modifier events are replaced
+  by copies without the modifier flag, so the system state stays consistent (nothing gets
+  stuck) and other applications that use the same hotkey no longer react. A swallowed
+  modifier would corrupt the state and stick the key for everything — observed and avoided.
+- Function-key shortcuts are swallowed outright, so an F8 hold does not reach other apps.
+
+### Changed
+
+- The keyboard window names the configured shortcut ("Tap mic or press Right Option (hold)
+  to dictate…") instead of a fixed "press F8".
+- The macOS dock icon is hidden by default (VoxKey lives in the menu bar); a *Show Dock
+  Icon* option was added to the tray menu.
+
+### Removed
+
+- The fixed *Toggle Voice Typing* tray item; the shortcut and mode submenus cover it.
+
 ## [0.5.0] - 2026-11-28
 
 ### Added

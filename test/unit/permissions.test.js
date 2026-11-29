@@ -215,6 +215,12 @@ describe('the keyboard window shows the warnings (wiring)', () => {
     assert.match(app, /openPermissionSettings/);
   });
 
+  it('the keyboard names the configured shortcut, not a fixed key', () => {
+    const app = read('renderer/app.js');
+    assert.match(app, /shortcutLabel/);
+    assert.ok(!app.includes("'Tap mic or press F8 to dictate...'"), 'no fixed F8 text');
+  });
+
   it('index.html has the warning bar and preload exposes its API', () => {
     const html = read('renderer/index.html');
     assert.match(html, /id="permission-warning"/);

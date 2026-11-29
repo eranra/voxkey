@@ -13,6 +13,7 @@ function buildTrayMenuModel({
   voiceMode = 'toggle',
   voiceShortcut = 'f8',
   startWithSystem = false,
+  showDockIcon = false,
   platform = process.platform
 } = {}) {
   const separator = { type: 'separator' };
@@ -25,7 +26,6 @@ function buildTrayMenuModel({
     { label: `VoxKey v${version}`, enabled: false },
     separator,
     { label: 'Show / Hide Keyboard', command: 'toggleKeyboard' },
-    { label: `Toggle Voice Typing (${shortcutLabel})`, command: 'toggleVoice' },
     {
       label: 'Voice Typing Mode',
       submenu: [
@@ -67,6 +67,10 @@ function buildTrayMenuModel({
     { label: 'Check for Updates…', command: 'checkUpdates' },
     { label: 'Check for Updates Automatically', type: 'checkbox', checked: checkForUpdates, command: 'toggleAutoUpdate' },
     { label: 'Start VoxKey When I Sign In', type: 'checkbox', checked: startWithSystem, command: 'toggleStartWithSystem' },
+    // The dock icon is off by default: VoxKey lives in the menu bar and the keyboard.
+    ...(platform === 'darwin'
+      ? [{ label: 'Show Dock Icon', type: 'checkbox', checked: showDockIcon, command: 'toggleShowDockIcon' }]
+      : []),
     separator,
     { label: 'Quit VoxKey', command: 'quit' }
   ];

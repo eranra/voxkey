@@ -18,7 +18,9 @@ const DEFAULT_SETTINGS = Object.freeze({
   /** The voice activation shortcut; a key of SHORTCUTS in src/shortcutManager.js. */
   voiceShortcut: 'f8',
   /** Start VoxKey when the user signs in to the system. */
-  startWithSystem: false
+  startWithSystem: false,
+  /** Show the macOS dock icon (off by default; VoxKey lives in the menu bar). */
+  showDockIcon: false
 });
 
 /** The microphone behaviors. */
@@ -35,7 +37,8 @@ function normalizeSettings(raw) {
       : DEFAULT_SETTINGS.language,
     voiceMode: VOICE_MODES.includes(value.voiceMode) ? value.voiceMode : DEFAULT_SETTINGS.voiceMode,
     voiceShortcut: SHORTCUT_KEYS.includes(value.voiceShortcut) ? value.voiceShortcut : DEFAULT_SETTINGS.voiceShortcut,
-    startWithSystem: typeof value.startWithSystem === 'boolean' ? value.startWithSystem : DEFAULT_SETTINGS.startWithSystem
+    startWithSystem: typeof value.startWithSystem === 'boolean' ? value.startWithSystem : DEFAULT_SETTINGS.startWithSystem,
+    showDockIcon: typeof value.showDockIcon === 'boolean' ? value.showDockIcon : DEFAULT_SETTINGS.showDockIcon
   };
 }
 

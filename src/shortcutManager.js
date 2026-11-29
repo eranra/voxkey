@@ -127,10 +127,13 @@ class ShortcutManager {
       return;
     }
     try {
-      // On Windows the watched shortcut key is also swallowed (--suppress), so it does not
-      // reach other applications; the macOS helper is a passive state poller.
+      // The watched shortcut key is dedicated to VoxKey (--suppress), so no other
+      // application reacts to it: a function key is swallowed outright, and a modifier key
+      // is replaced by a copy without its modifier flag (swallowing a modifier outright
+      // would corrupt the system state and stick the key; the Windows hook swallows
+      // everything safely).
       const def = SHORTCUTS[this.shortcut];
-      const args = this.platform === 'win32' && def.keyCode ? ['--suppress', def.keyCode] : [];
+      const args = def.keyCode ? ['--suppress', def.keyCode] : [];
       const child = this.spawn(helperPath, args);
       this.helper = child;
       let buffer = '';
