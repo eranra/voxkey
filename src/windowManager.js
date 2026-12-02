@@ -56,12 +56,16 @@ function clampToArea(x, y, width, height, area) {
 class WindowManager {
   constructor() {
     this.mainWindow = null;
+    this.BrowserWindow = null;
+    this.screenModule = null;
     this.isCompact = false;
     this.userCompactPos = { x: null, y: null };
     this.userFullPos = { x: null, y: null };
   }
 
   createWindow(BrowserWindow, screenModule, startMinimized = false) {
+    this.BrowserWindow = BrowserWindow;
+    this.screenModule = screenModule;
     const area = screenModule.getPrimaryDisplay().workArea;
     const bounds = calculateBounds(area.width, area.height, false, null, null, area);
 
@@ -82,13 +86,24 @@ class WindowManager {
 
     this.mainWindow.loadFile(PATHS.rendererIndex);
 
-    this.mainWindow.once('ready-to-show', () => {
+    let shownOnReady = false;
+    const showWhenReady = () => {
+      if (shownOnReady) return;
+      shownOnReady = true;
       if (!startMinimized) {
         this.show();
       } else {
         console.log('[WindowManager] Initialized in background (tray mode).');
       }
-    });
+    };
+
+    this.mainWindow.once('ready-to-show', showWhenReady);
+    // Fallback on Windows where transparent frameless windows can occasionally skip ready-to-show
+    if (this.mainWindow.webContents && typeof this.mainWindow.webContents.once === 'function') {
+      this.mainWindow.webContents.once('did-finish-load', () => {
+        setTimeout(showWhenReady, 400);
+      });
+    }
 
     this.mainWindow.on('closed', () => {
       this.mainWindow = null;
@@ -98,14 +113,19 @@ class WindowManager {
   }
 
   show() {
-    if (!this.mainWindow || this.mainWindow.isDestroyed()) return;
+    if (!this.mainWindow || this.mainWindow.isDestroyed()) {
+      if (this.BrowserWindow && this.screenModule) {
+        this.createWindow(this.BrowserWindow, this.screenModule, false);
+      }
+      return;
+    }
 
     if (this.mainWindow.isMinimized()) {
       this.mainWindow.restore();
     }
 
     // Safety: ensure current coordinates are within visible display
-    this.ensureInBounds();
+    this.ensureInBounds(this.screenModule);
 
     this.mainWindow.show();
     this.mainWindow.setAlwaysOnTop(true, 'screen-saver');
@@ -117,7 +137,12 @@ class WindowManager {
   }
 
   toggle(screenModule, forceShow = false) {
-    if (!this.mainWindow || this.mainWindow.isDestroyed()) return;
+    if (!this.mainWindow || this.mainWindow.isDestroyed()) {
+      if (this.BrowserWindow && (screenModule || this.screenModule)) {
+        this.createWindow(this.BrowserWindow, screenModule || this.screenModule, false);
+      }
+      return;
+    }
 
     const isHidden = !this.mainWindow.isVisible() || this.mainWindow.isMinimized();
 

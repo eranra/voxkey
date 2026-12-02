@@ -3,6 +3,18 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.2] - 2026-12-02
+
+### Fixed
+
+- **Windows speech bridge window stays out of sight without breaking dictation.**
+  `HideBridgeWindow()` in `native/injector.cs` now applies `WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`
+  (removing `WS_EX_APPWINDOW`) and moves the Chrome bridge off-screen at `(-10000, -10000)` with `SWP_NOSIZE`,
+  so it no longer appears in the top-left corner or taskbar while keeping Chrome's `document.hidden` false.
+- **Keyboard UI recovery and reliable startup display.** `WindowManager` now recreates the keyboard
+  window on `toggle()` or `show()` if it was previously closed/destroyed, and adds a `did-finish-load`
+  fallback alongside `ready-to-show` so the keyboard window never stays stuck hidden on Windows.
+
 ## [0.5.1] - 2026-11-29
 
 ### Fixed
