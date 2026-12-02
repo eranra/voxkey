@@ -219,6 +219,38 @@ describe('ShortcutManager', () => {
     mgr.stop();
     assert.ok(helpers[0].killed, 'the helper is stopped');
   });
+
+  it('switching from a helper shortcut to F8 keeps F8 working and does not respawn the killed helper', async () => {
+    const { mgr, gs, helpers } = makeManager({ platform: 'win32' });
+    const activations = [];
+    mgr.onActivate = () => activations.push(1);
+    mgr.configure('rightAlt', 'toggle');
+    assert.strictEqual(helpers.length, 1);
+
+    // Switch back to F8: stopHelper kills helpers[0], whose exit event must NOT trigger reapply().
+    mgr.configure('f8', 'toggle');
+    assert.ok(helpers[0].killed);
+    assert.deepStrictEqual([...gs.registered.keys()], ['F8']);
+    gs.fire('F8');
+    assert.strictEqual(activations.length, 1);
+  });
+
+  it('does not unregister external global shortcuts (like backup Ctrl+Shift+Space) when switching', () => {
+    const { mgr, gs } = makeManager({ platform: 'win32' });
+    gs.register('CommandOrControl+Shift+Space', () => {});
+    mgr.configure('f8', 'toggle');
+    mgr.configure('f6', 'toggle');
+    assert.ok(gs.isRegistered('CommandOrControl+Shift+Space'), 'external backup shortcut remains registered');
+    assert.ok(gs.isRegistered('F6'));
+    assert.ok(!gs.isRegistered('F8'));
+  });
+
+  it('ctrlShiftSpace in hold mode falls back to accelerator since it has no single keyCode', () => {
+    const { mgr, gs, helpers } = makeManager({ platform: 'win32' });
+    mgr.configure('ctrlShiftSpace', 'hold');
+    assert.strictEqual(helpers.length, 0);
+    assert.ok(gs.isRegistered('CommandOrControl+Shift+Space'));
+  });
 });
 
 describe('shortcutChoices', () => {
@@ -250,5 +282,12 @@ describe('keystate helper source (wiring)', () => {
     // tool with the same hotkey fired while the key was held; found 2026-11-29).
     assert.match(source, /--suppress/);
     assert.match(source, /return nil/);
+  });
+
+  it('Windows keystate.cs maps rightcontrol to 0xA3, rightalt to 0xA5, and chains CallNextHookEx', () => {
+    const win = fs.readFileSync(path.join(__dirname, '..', '..', 'native', 'keystate.cs'), 'utf8');
+    assert.match(win, /0xA3,\s*"rightcontrol"/);
+    assert.match(win, /0xA5,\s*"rightalt"/);
+    assert.match(win, /CallNextHookEx/);
   });
 });

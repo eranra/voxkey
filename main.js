@@ -323,23 +323,26 @@ function runPrimaryApp() {
         refreshTray();
         break;
       }
-      case 'setVoiceShortcut:f8':
-      case 'setVoiceShortcut:f6':
-      case 'setVoiceShortcut:ctrlShiftSpace':
-      case 'setVoiceShortcut:rightOption':
-      case 'setVoiceShortcut:rightCommand': {
-        const shortcut = command.split(':')[1];
-        store.update({ voiceShortcut: shortcut });
-        shortcutMgr.configure(shortcut, store.get().voiceMode);
-        console.log(`[VoxKey Engine] Voice shortcut changed to: ${shortcut}`);
-        refreshTray();
-        break;
-      }
       case 'quit':
         app.quit();
         break;
-      default:
+      default: {
+        if (command && command.startsWith('setVoiceShortcut:')) {
+          const shortcut = command.slice('setVoiceShortcut:'.length);
+          if (SHORTCUTS[shortcut]) {
+            store.update({ voiceShortcut: shortcut });
+            shortcutMgr.configure(shortcut, store.get().voiceMode);
+            // Keep the backup Ctrl+Shift+Space shortcut registered when another key is active.
+            if (shortcut !== 'ctrlShiftSpace' && !globalShortcut.isRegistered('CommandOrControl+Shift+Space')) {
+              globalShortcut.register('CommandOrControl+Shift+Space', () => handleToggleVoice());
+            }
+            console.log(`[VoxKey Engine] Voice shortcut changed to: ${shortcut}`);
+            refreshTray();
+            break;
+          }
+        }
         console.warn('[VoxKey Engine] Unknown command:', command);
+      }
     }
   }
 

@@ -33,7 +33,7 @@ describe('tray menu', () => {
   it('offers the microphone modes as radio items, one checked', () => {
     const submenu = buildTrayMenuModel({ voiceMode: 'toggle', platform: 'win32' })
       .find((i) => i.label === 'Voice Typing Mode').submenu;
-    assert.deepStrictEqual(submenu.map((i) => i.command), ['setVoiceModeToggle', 'setVoiceModeUntilSilence']);
+    assert.deepStrictEqual(submenu.map((i) => i.command), ['setVoiceModeToggle', 'setVoiceModeUntilSilence', 'setVoiceModeHold']);
     assert.strictEqual(submenu.every((i) => i.type === 'radio'), true);
     assert.strictEqual(submenu.filter((i) => i.checked).length, 1);
 
@@ -45,19 +45,21 @@ describe('tray menu', () => {
     assert.strictEqual(fallback.find((i) => i.command === 'setVoiceModeToggle').checked, true, 'unknown mode falls back to toggle');
   });
 
-  it('macOS also offers hold-to-talk, and marks the checked mode', () => {
-    const submenu = buildTrayMenuModel({ voiceMode: 'hold', platform: 'darwin' })
+  it('offers hold-to-talk on both macOS and Windows, and marks the checked mode', () => {
+    for (const platform of ['darwin', 'win32']) {
+      const submenu = buildTrayMenuModel({ voiceMode: 'hold', platform })
+        .find((i) => i.label === 'Voice Typing Mode').submenu;
+      assert.deepStrictEqual(
+        submenu.map((i) => i.command),
+        ['setVoiceModeToggle', 'setVoiceModeUntilSilence', 'setVoiceModeHold']
+      );
+      assert.strictEqual(submenu.find((i) => i.command === 'setVoiceModeHold').checked, true);
+      assert.strictEqual(submenu.filter((i) => i.checked).length, 1);
+    }
+    // Platforms without a key-state helper do not get hold-to-talk.
+    const linux = buildTrayMenuModel({ voiceMode: 'hold', platform: 'linux' })
       .find((i) => i.label === 'Voice Typing Mode').submenu;
-    assert.deepStrictEqual(
-      submenu.map((i) => i.command),
-      ['setVoiceModeToggle', 'setVoiceModeUntilSilence', 'setVoiceModeHold']
-    );
-    assert.strictEqual(submenu.find((i) => i.command === 'setVoiceModeHold').checked, true);
-    assert.strictEqual(submenu.filter((i) => i.checked).length, 1);
-    // Windows does not get the hold option (it needs the macOS key-state helper).
-    const win = buildTrayMenuModel({ voiceMode: 'hold', platform: 'win32' })
-      .find((i) => i.label === 'Voice Typing Mode').submenu;
-    assert.ok(!win.some((i) => i.command === 'setVoiceModeHold'));
+    assert.ok(!linux.some((i) => i.command === 'setVoiceModeHold'));
   });
 
   it('offers the voice shortcuts, with the configured one checked', () => {
@@ -112,9 +114,9 @@ describe('tray menu', () => {
 
     // The mode submenu becomes a real submenu with radio items that run commands.
     const modeItem = template.find((i) => i.label === 'Voice Typing Mode');
-    assert.strictEqual(modeItem.submenu.length, 2);
+    assert.strictEqual(modeItem.submenu.length, 3);
     const radios = modeItem.submenu.filter((i) => i.type === 'radio');
-    assert.deepStrictEqual(radios.map((i) => i.checked), [false, true]);
+    assert.deepStrictEqual(radios.map((i) => i.checked), [false, true, false]);
     radios[1].click();
     assert.deepStrictEqual(ran, ['about', 'toggleAutoUpdate', 'setVoiceModeUntilSilence']);
 

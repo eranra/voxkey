@@ -3,6 +3,16 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.3] - 2026-12-02
+
+### Fixed
+
+- **Windows shortcuts and all three Voice Typing Modes now match macOS.**
+  - Fixed `main.js` to handle all `setVoiceShortcut:*` commands dynamically (including `rightAlt` and `rightControl` on Windows) and keep the backup `Ctrl+Shift+Space` shortcut registered.
+  - Fixed `native/keystate.cs` virtual-key codes (`0xA3` for `rightcontrol`, `0xA5` for `rightalt`), added `CallNextHookEx` hook chaining, and deduplicated repeated `down`/`up` emissions.
+  - Fixed `ShortcutManager` so stopping a previous key-state helper when switching shortcuts no longer triggers a delayed `reapply()` race, `unregisterAccelerator()` only unregisters what `ShortcutManager` registered, and `Ctrl+Shift+Space` works in `hold` mode.
+  - Enabled **Hold shortcut — listens while held** in the Windows tray menu (`src/trayManager.js`) using the same helper-driven capability check as macOS, and updated the tray tooltip whenever the shortcut changes.
+
 ## [0.5.2] - 2026-12-02
 
 ### Fixed

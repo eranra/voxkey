@@ -27,14 +27,17 @@ namespace VoxKey
     class Program
     {
         // The keys we report. Virtual-key codes: F5-F12 and the right-side modifier keys.
+        // Note: 0xA3 = VK_RCONTROL, 0xA5 = VK_RMENU (Right Alt). (0xA4 is VK_LMENU = Left Alt.)
         static readonly Dictionary<ushort, string> Watched = new Dictionary<ushort, string>
         {
             { 0x74, "f5" }, { 0x75, "f6" }, { 0x76, "f7" }, { 0x77, "f8" },
             { 0x78, "f9" }, { 0x79, "f10" }, { 0x7A, "f11" }, { 0x7B, "f12" },
-            { 0xA5, "rightcontrol" }, { 0xA1, "rightshift" }, { 0xA4, "rightalt" }, { 0x5C, "rightwin" }
+            { 0xA3, "rightcontrol" }, { 0xA1, "rightshift" }, { 0xA5, "rightalt" }, { 0x5C, "rightwin" }
         };
 
         static string suppress = null;
+        static IntPtr hookHandle = IntPtr.Zero;
+        static readonly Dictionary<string, bool> keyState = new Dictionary<string, bool>();
 
         struct KBDLLHOOKSTRUCT
         {
@@ -64,6 +67,9 @@ namespace VoxKey
         [DllImport("user32.dll", SetLastError = true)]
         static extern bool UnhookWindowsHookEx(IntPtr hhk);
 
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+
         [DllImport("kernel32.dll")]
         static extern IntPtr GetModuleHandle(IntPtr lpModuleName);
 
@@ -83,14 +89,19 @@ namespace VoxKey
                     string name;
                     if (Watched.TryGetValue((ushort)data.vkCode, out name))
                     {
-                        Console.WriteLine((down ? "down " : "up ") + name);
-                        Console.Out.Flush();
+                        bool prev;
+                        if (!keyState.TryGetValue(name, out prev) || prev != down)
+                        {
+                            keyState[name] = down;
+                            Console.WriteLine((down ? "down " : "up ") + name);
+                            Console.Out.Flush();
+                        }
                         // Swallowing is the last thing we do, so the line is already out.
                         if (suppress != null && name == suppress) return (IntPtr)1;
                     }
                 }
             }
-            return (IntPtr)0; // Let everything else through untouched.
+            return CallNextHookEx(hookHandle, nCode, wParam, lParam);
         }
 
         // The delegate must be referenced for as long as the hook lives, or the garbage
@@ -106,8 +117,8 @@ namespace VoxKey
 
             // A low-level hook must live on a thread that pumps messages; GetMessage blocks
             // forever and delivers the hook callbacks.
-            var hook = SetWindowsHookEx(13 /* WH_KEYBOARD_LL */, Hook, GetModuleHandle(IntPtr.Zero), 0);
-            if (hook == IntPtr.Zero)
+            hookHandle = SetWindowsHookEx(13 /* WH_KEYBOARD_LL */, Hook, GetModuleHandle(IntPtr.Zero), 0);
+            if (hookHandle == IntPtr.Zero)
             {
                 Console.Error.WriteLine("keystate: could not install the keyboard hook");
                 return 1;

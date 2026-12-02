@@ -55,6 +55,7 @@ class ShortcutManager {
     this.onActivate = () => {};
     this.onRelease = () => {};
     this.helper = null;
+    this.registeredAccelerator = null;
     this.isStopping = false;
     this.pressed = {};
   }
@@ -63,6 +64,7 @@ class ShortcutManager {
   configure(shortcut, mode) {
     this.shortcut = SHORTCUTS[shortcut] ? shortcut : 'f8';
     this.mode = mode;
+    this.pressed = {};
     this.reapply();
   }
 
@@ -75,7 +77,7 @@ class ShortcutManager {
   needsHelper() {
     if (!this.helperPath()) return false;
     const def = SHORTCUTS[this.shortcut];
-    return def.kind === 'polled' || this.mode === 'hold';
+    return def.kind === 'polled' || (this.mode === 'hold' && Boolean(def.keyCode));
   }
 
   reapply() {
@@ -87,16 +89,16 @@ class ShortcutManager {
       // The classic path: a plain global shortcut, unchanged from before this module existed.
       const def = SHORTCUTS[this.shortcut];
       const ok = this.globalShortcut.register(def.accelerator, () => this.activated());
-      if (!ok) console.warn(`[ShortcutManager] Could not register ${def.accelerator}.`);
+      if (ok) this.registeredAccelerator = def.accelerator;
+      else console.warn(`[ShortcutManager] Could not register ${def.accelerator}.`);
     }
   }
 
   unregisterAccelerator() {
-    for (const def of Object.values(SHORTCUTS)) {
-      if (def.accelerator && this.globalShortcut.isRegistered(def.accelerator)) {
-        this.globalShortcut.unregister(def.accelerator);
-      }
+    if (this.registeredAccelerator && this.globalShortcut.isRegistered(this.registeredAccelerator)) {
+      this.globalShortcut.unregister(this.registeredAccelerator);
     }
+    this.registeredAccelerator = null;
   }
 
   /** The shortcut was pressed (key down). */
@@ -147,11 +149,12 @@ class ShortcutManager {
         }
       });
       child.on('exit', () => {
+        if (this.helper !== child) return;
         this.helper = null;
         if (!this.isStopping) setTimeout(() => this.reapply(), 1000);
       });
       child.on('error', () => {
-        this.helper = null;
+        if (this.helper === child) this.helper = null;
       });
     } catch (err) {
       this.helper = null;
@@ -171,11 +174,12 @@ class ShortcutManager {
   }
 
   stopHelper() {
-    if (this.helper) {
+    const child = this.helper;
+    this.helper = null;
+    if (child) {
       try {
-        this.helper.kill();
+        child.kill();
       } catch (e) {}
-      this.helper = null;
     }
   }
 

@@ -1,5 +1,5 @@
 const { PATHS, APP_VERSION } = require('./config');
-const { SHORTCUTS, shortcutChoices } = require('./shortcutManager');
+const { KEYSTATE_HELPERS, SHORTCUTS, shortcutChoices } = require('./shortcutManager');
 
 /**
  * Builds the tray menu as plain data, so it can be tested without Electron.
@@ -18,8 +18,8 @@ function buildTrayMenuModel({
 } = {}) {
   const separator = { type: 'separator' };
   const top = updateLabel ? [{ label: updateLabel, command: 'update' }, separator] : [];
-  // 'hold' needs key-release detection, which only the macOS helper provides.
-  const holdSupported = platform === 'darwin';
+  // 'hold' needs key-release detection, which the platform key-state helper provides.
+  const holdSupported = Boolean(KEYSTATE_HELPERS[platform]);
   const shortcutLabel = (SHORTCUTS[voiceShortcut] || SHORTCUTS.f8).label;
   return [
     ...top,
@@ -129,6 +129,8 @@ class TrayManager {
   refresh(options = {}) {
     if (!this.tray) return;
     const { Menu } = this.electron;
+    const shortcut = (SHORTCUTS[options.voiceShortcut] || SHORTCUTS.f8).label;
+    this.tray.setToolTip(`VoxKey v${APP_VERSION}\nPress ${shortcut} to dictate\nClick to Show/Hide`);
     const template = toMenuTemplate(buildTrayMenuModel(options), this.run);
     this.tray.setContextMenu(Menu.buildFromTemplate(template));
   }
