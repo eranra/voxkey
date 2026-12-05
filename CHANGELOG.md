@@ -3,6 +3,17 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **macOS: the speech bridge runs invisibly — no window, no extra Chrome icon in the Dock.**
+  A windowed bridge cannot be fully hidden on macOS: off-screen positions clamp to the
+  display edge, and hiding or minimizing the window stops the speech results, so the bridge
+  showed a small window in a corner of a display plus a second Chrome Dock icon. It now runs
+  headless, which has neither. Speech recognition is unchanged (interim and final results
+  verified). The Windows bridge, already hidden with window styles, is unchanged.
+
 ## [0.5.4] - 2026-12-05
 
 ### Fixed
