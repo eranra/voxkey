@@ -202,12 +202,6 @@ class InjectorManager {
     return Promise.resolve();
   }
 
-  hideBridgeWindow() {
-    if (this.platform === 'win32') {
-      this.sendWindows('HIDE_BRIDGE', ['--hide-bridge']);
-    }
-  }
-
   /** Queues one AppleScript. Returns a promise that resolves when it has finished. */
   runMac(script) {
     this.macQueue = this.macQueue.then(() => this.osascript(this.withTargetApp(script)));

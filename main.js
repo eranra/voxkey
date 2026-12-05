@@ -268,18 +268,11 @@ function runPrimaryApp() {
       }
     },
     onAudioLevel: (level) => sendToKeyboard('audio-level', level),
-    onBridgeConnect: () => {
-      // Hide the background Chrome window as soon as it connects (Windows only; a no-op elsewhere).
-      injectorMgr.hideBridgeWindow();
-      setTimeout(() => injectorMgr.hideBridgeWindow(), 600);
-      setTimeout(() => injectorMgr.hideBridgeWindow(), 1500);
-    },
     onTakeoverRequest: () => {
       console.log('[VoxKey Engine] A newer version asked to take over. Quitting...');
       app.quit();
     },
-    onShowRequest: () => windowMgr.toggle(screen, true),
-    onBridgeReady: () => injectorMgr.hideBridgeWindow()
+    onShowRequest: () => windowMgr.toggle(screen, true)
   });
   speechServer.setLanguage(store.get().language);
   speechServer.setVoiceMode(store.get().voiceMode);
@@ -376,7 +369,7 @@ function runPrimaryApp() {
     // 2. Start the local speech server and the background speech bridge.
     try {
       await speechServer.start();
-      speechServer.launchChromeBridge(() => injectorMgr.hideBridgeWindow());
+      speechServer.launchChromeBridge();
     } catch (err) {
       console.error(`[SpeechServer] Could not start on port ${speechServer.port}:`, err.message);
     }

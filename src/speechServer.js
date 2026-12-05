@@ -57,13 +57,12 @@ function bridgeArgs(port, profileDir) {
     '--disable-renderer-backgrounding',
     '--disable-background-timer-throttling',
     '--disable-features=CalculateNativeWinOcclusion',
-    // macOS: run without any window at all. A windowed app window cannot be fully hidden
-    // (macOS clamps off-screen positions to the display edge, and hiding or minimizing the
-    // window stops the speech results), so the bridge showed a small window in a corner and
-    // a second Chrome icon in the Dock. Headless mode has neither, and speech recognition
-    // works (verified: interim and final results arrive). Windows hides the window with
-    // window styles instead (native/injector.cs) — unchanged.
-    ...(process.platform === 'darwin' ? ['--headless=new'] : [])
+    // Run without any window at all, on every system. A windowed app window cannot be fully
+    // hidden (macOS clamps off-screen positions to the display edge, and hiding or minimizing
+    // the window stops the speech results), so the bridge showed a small window in a corner
+    // and, on macOS, a second Chrome icon in the Dock. Headless mode has neither, and speech
+    // recognition works (verified: interim and final results arrive).
+    '--headless=new'
   ];
 }
 

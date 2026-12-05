@@ -174,21 +174,12 @@ describe('Chrome bridge start options', () => {
     assert.ok(args.some((a) => a.startsWith('--disable-features=') && a.includes('CalculateNativeWinOcclusion')), 'Windows occlusion off');
   });
 
-  it('runs without a window or a Dock icon on macOS, and windowed on Windows', () => {
-    // A windowed bridge cannot be fully hidden on macOS (positions clamp to the display edge;
-    // hiding stops the speech), so it ran as a small corner window plus a second Chrome Dock
-    // icon. Headless mode has neither and recognition still works (verified 2026-12-05).
-    const run = (platform) => {
-      const real = process.platform;
-      Object.defineProperty(process, 'platform', { value: platform, configurable: true });
-      try {
-        return bridgeArgs(19876, '/tmp/profile');
-      } finally {
-        Object.defineProperty(process, 'platform', { value: real, configurable: true });
-      }
-    };
-    assert.ok(run('darwin').includes('--headless=new'), 'headless on macOS');
-    assert.ok(!run('win32').includes('--headless=new'), 'Windows hides the window with styles instead');
+  it('runs without a window on every system (headless)', () => {
+    // A windowed bridge cannot be fully hidden (macOS clamps positions to the display edge;
+    // hiding stops the speech), so it ran as a small corner window and, on macOS, a second
+    // Chrome Dock icon. Headless mode has neither and recognition still works (verified
+    // 2026-12-05 on macOS). One implementation for both systems.
+    assert.ok(bridgeArgs(19876, '/tmp/profile').includes('--headless=new'), 'headless everywhere');
   });
 
   it('opens our page in its own profile and allows the microphone without a prompt', () => {
