@@ -3,6 +3,17 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **One speech bridge for both systems: the Windows-specific window hiding is gone.** The
+  bridge now runs headless on Windows too — the same code as macOS — and the native helper's
+  window-hiding command (`HIDE_BRIDGE`, window styles, off-screen move) was removed along
+  with the startup timing dance that called it. Verify dictation on a real Windows machine
+  before releasing this: headless speech recognition is proven on macOS, but was not yet on
+  Windows hardware.
+
 ## [0.5.5] - 2026-12-05
 
 ### Changed

@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading;
 
 namespace VoxKey
@@ -59,60 +58,12 @@ namespace VoxKey
         const uint KEYEVENTF_KEYDOWN = 0x0000;
         const uint KEYEVENTF_KEYUP = 0x0002;
         const uint KEYEVENTF_UNICODE = 0x0004;
-        const int GWL_EXSTYLE = -20;
-        const int WS_EX_TRANSPARENT = 0x00000020;
-        const int WS_EX_TOOLWINDOW = 0x00000080;
-        const int WS_EX_LAYERED = 0x00080000;
-        const int WS_EX_NOACTIVATE = 0x08000000;
-        const int WS_EX_APPWINDOW = 0x00040000;
-        const uint SWP_NOSIZE = 0x0001;
-        const uint SWP_NOACTIVATE = 0x0010;
-        const uint SWP_NOZORDER = 0x0004;
-        const uint SWP_FRAMECHANGED = 0x0020;
 
         [DllImport("user32.dll", SetLastError = true)]
         static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
         [DllImport("user32.dll")]
         static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
-
-        [DllImport("user32.dll")]
-        static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
-        delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-
-        [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
-        static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
-
-        [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
-        static extern int GetWindowLong(IntPtr hWnd, int nIndex);
-
-        [DllImport("user32.dll", EntryPoint = "SetWindowLong")]
-        static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
-
-        public static void HideBridgeWindow()
-        {
-            // Keep the Chrome speech bridge visible to Chromium (so document.hidden stays false
-            // and Web Speech API continues delivering results), while removing it from the
-            // taskbar/Alt+Tab, making it click-through, and moving it off-screen without shrinking
-            // its client area to 0x0.
-            EnumWindows((hWnd, lParam) =>
-            {
-                StringBuilder sb = new StringBuilder(256);
-                GetWindowText(hWnd, sb, 256);
-                string title = sb.ToString();
-                if (title.IndexOf("VoxKey Speech Bridge", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    int exStyle = GetWindowLong(hWnd, GWL_EXSTYLE);
-                    int nextStyle = (exStyle | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE) & ~WS_EX_APPWINDOW;
-                    SetWindowLong(hWnd, GWL_EXSTYLE, nextStyle);
-                    SetWindowPos(hWnd, IntPtr.Zero, -10000, -10000, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER | SWP_FRAMECHANGED);
-                }
-                return true;
-            }, IntPtr.Zero);
-        }
 
         static void SendChar(char c)
         {
@@ -216,21 +167,12 @@ namespace VoxKey
                         break;
                 }
             }
-            else if (line.Trim().ToUpper() == "HIDE_BRIDGE")
-            {
-                HideBridgeWindow();
-            }
         }
 
         static void Main(string[] args)
         {
             if (args.Length >= 1)
             {
-                if (args[0] == "--hide-bridge")
-                {
-                    HideBridgeWindow();
-                    return;
-                }
                 if (args.Length >= 2)
                 {
                     if (args[0] == "--text") ProcessCommand("TEXT:" + args[1]);

@@ -194,14 +194,13 @@ describe('InjectorManager on macOS', () => {
 });
 
 describe('InjectorManager on Windows', () => {
-  it('sends TEXT/KEY/HIDE_BRIDGE lines to the running helper', () => {
+  it('sends TEXT/KEY lines to the running helper', () => {
     const lines = [];
     const mgr = new InjectorManager('C:\\injector.exe', { platform: 'win32', spawn: () => assert.fail('no spawn') });
     mgr.process = { stdin: { writable: true, write: (l) => lines.push(l) }, killed: false };
     mgr.sendText('hi');
     mgr.sendKey('ENTER');
-    mgr.hideBridgeWindow();
-    assert.deepStrictEqual(lines, ['TEXT:hi\n', 'KEY:ENTER\n', 'HIDE_BRIDGE\n']);
+    assert.deepStrictEqual(lines, ['TEXT:hi\n', 'KEY:ENTER\n']);
   });
 
   it('keeps each text on one command line', () => {

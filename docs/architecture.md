@@ -90,7 +90,7 @@ The language list in the keyboard header drives both the keyboard and the recogn
 `src/injectorManager.js`:
 
 - **Windows:** `bin/injector.exe` (source: `native/injector.cs`) runs for the whole session and reads commands on
-  stdin: `TEXT:<text>`, `KEY:<name>`, `HIDE_BRIDGE`. It types with `SendInput` and `KEYEVENTF_UNICODE`, so every
+  stdin: `TEXT:<text>`, `KEY:<name>`. It types with `SendInput` and `KEYEVENTF_UNICODE`, so every
   language works.
 - **macOS:** AppleScript through `osascript` and System Events. Commands run one at a time, in order.
   `keystroke` only types characters on the current keyboard layout, so non-ASCII text is pasted (Cmd+V) and the
