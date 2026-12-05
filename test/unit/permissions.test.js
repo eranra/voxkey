@@ -215,6 +215,15 @@ describe('the keyboard window shows the warnings (wiring)', () => {
     assert.match(app, /openPermissionSettings/);
   });
 
+  it('hold mode types the dictation only after the key is released', () => {
+    // Regression (found 2026-11-29): typing while the shortcut was still held merged with
+    // the physically held modifier, and the injected text came out as Option gibberish.
+    const main = read('main.js');
+    assert.match(main, /injectDictation/);
+    assert.match(main, /shortcutMgr\.isPressed\(\)/);
+    assert.match(main, /pendingDictation/);
+  });
+
   it('the keyboard names the configured shortcut, not a fixed key', () => {
     const app = read('renderer/app.js');
     assert.match(app, /shortcutLabel/);

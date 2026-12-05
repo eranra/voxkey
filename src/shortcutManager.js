@@ -52,6 +52,7 @@ class ShortcutManager {
     this.fileExists = deps.fileExists || ((p) => fs.existsSync(p));
     this.shortcut = 'f8';
     this.mode = 'toggle';
+    this.keyIsDown = false;
     this.onActivate = () => {};
     this.onRelease = () => {};
     this.helper = null;
@@ -103,6 +104,7 @@ class ShortcutManager {
 
   /** The shortcut was pressed (key down). */
   activated() {
+    this.keyIsDown = true;
     if (this.mode === 'hold') {
       this.onActivate();
     } else if (!this.pressed[this.shortcut]) {
@@ -114,8 +116,14 @@ class ShortcutManager {
 
   /** The shortcut was released (key up). */
   released() {
+    this.keyIsDown = false;
     this.pressed[this.shortcut] = false;
     if (this.mode === 'hold') this.onRelease();
+  }
+
+  /** True while the shortcut key is held (helper-based shortcuts; a tap is over instantly). */
+  isPressed() {
+    return Boolean(this.keyIsDown);
   }
 
   startHelper() {

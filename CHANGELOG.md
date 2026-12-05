@@ -3,6 +3,22 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Hold-to-talk types the dictation only after the key is released (macOS).** Recognized
+  text was injected the moment a speech pause was recognized — often while the shortcut key
+  was still held. The injected keystrokes then merged with the physically held modifier and
+  came out as Option gibberish, and the Hebrew paste became Option+Cmd+V. The text now waits
+  for the release, which is what the mode promises anyway; everything recognized during one
+  hold is typed together right after the release.
+- **Non-English dictation pastes by key code, not by character.** The paste pressed the
+  character "v"; on Hebrew, Arabic and Russian input sources AppleScript cannot map that
+  character to a key, so the paste never happened and non-English dictation typed nothing
+  while English kept working. The paste now presses key code 9 (the V key), which works on
+  every keyboard layout.
+
 ## [0.5.3] - 2026-12-02
 
 ### Fixed

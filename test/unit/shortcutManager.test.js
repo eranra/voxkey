@@ -213,6 +213,18 @@ describe('ShortcutManager', () => {
     assert.strictEqual(helpers.length, 0);
   });
 
+  it('isPressed() follows the key through down and up', () => {
+    const { mgr, helpers } = makeManager();
+    mgr.onActivate = () => {};
+    mgr.onRelease = () => {};
+    mgr.configure('rightOption', 'hold');
+    assert.strictEqual(mgr.isPressed(), false);
+    helpers[0].stdout.emit('down rightoption');
+    assert.strictEqual(mgr.isPressed(), true);
+    helpers[0].stdout.emit('up rightoption');
+    assert.strictEqual(mgr.isPressed(), false);
+  });
+
   it('stop() cleans everything up', () => {
     const { mgr, gs, helpers } = makeManager();
     mgr.configure('rightOption', 'hold');

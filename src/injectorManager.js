@@ -32,7 +32,10 @@ function macTextPlan(text) {
   if (/^[\x20-\x7E]*$/.test(text)) {
     return { method: 'keystroke', script: `tell application "System Events" to keystroke ${appleScriptString(text)}` };
   }
-  return { method: 'paste', script: 'tell application "System Events" to keystroke "v" using command down' };
+  // key code 9 is the V key: pressing it by code works on every keyboard layout. Typing the
+  // character "v" instead breaks on non-Latin input sources (Hebrew, Arabic, Russian...),
+  // where AppleScript cannot map the letter to a key, and the paste never happens.
+  return { method: 'paste', script: 'tell application "System Events" to key code 9 using command down' };
 }
 
 /**
