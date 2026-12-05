@@ -200,6 +200,20 @@ function runPrimaryApp() {
     void refreshPermissions({ openPanes: false });
   }
 
+  // Hold-to-talk: the recognized text is typed only after the key is released. Typing while
+  // the shortcut is still held would merge with the physically held modifier (the system
+  // keyboard state has it down), and the injected text came out as Option combinations —
+  // gibberish — or as a broken paste. Deferring matches what the mode promises anyway.
+  let pendingDictation = [];
+
+  function injectDictation(text) {
+    if (shortcutMgr.mode === 'hold' && shortcutMgr.isPressed()) {
+      pendingDictation.push(text);
+      return;
+    }
+    injectorMgr.sendText(text);
+  }
+
   function handleToggleVoice(forceLang = null) {
     // If the keyboard is hidden, show it so the user sees the transcript.
     const win = windowMgr.getWindow();
@@ -237,7 +251,7 @@ function runPrimaryApp() {
       sendToKeyboard('speech-update', { interim: data.interim, final: data.final });
       if (data.final && data.final.trim().length > 0) {
         console.log(`[VoxKey Voice] Recognized: "${data.final}"`);
-        injectorMgr.sendText(data.final + ' ');
+        injectDictation(data.final + ' ');
       }
     },
     onSpeechStatus: (status) => sendToKeyboard('voice-state', status),
@@ -385,8 +399,13 @@ function runPrimaryApp() {
       }
     };
     shortcutMgr.onRelease = () => {
-      // 'hold' mode: the key was let go — stop listening; the recognized text is still typed.
+      // 'hold' mode: the key was let go — stop listening, then type what was recognized.
+      // The typing happens here, after the release, so the held modifier cannot garble it.
       if (speechServer.isRecording || speechServer.startTimer) handleToggleVoice();
+      if (pendingDictation.length) {
+        const texts = pendingDictation.splice(0);
+        for (const text of texts) injectorMgr.sendText(text);
+      }
     };
     shortcutMgr.configure(store.get().voiceShortcut, store.get().voiceMode);
     const registeredCombo =

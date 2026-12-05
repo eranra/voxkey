@@ -134,7 +134,9 @@ describe('InjectorManager on macOS', () => {
     };
     await mgr.pasteMac('שלום ', macTextPlan('שלום ').script);
     assert.deepStrictEqual(seen, ['שלום ']);
-    assert.deepStrictEqual(log, ['tell application "System Events" to keystroke "v" using command down']);
+    assert.deepStrictEqual(log, ['tell application "System Events" to key code 9 using command down']);
+    // key code 9 = the V key: the paste works on Hebrew, Arabic and Russian input sources,
+    // where typing the character "v" cannot be mapped to a key (regression found 2026-11-29).
     assert.strictEqual(clip, 'old');
   });
 
